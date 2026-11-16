@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
   "icons": {
-    "48": "icon.png",
+    "48": "icon48.png",
     "128": "icon.png"
   },
   "permissions": [
@@ -33,4 +33,4 @@
       "strict_min_version": "128.0"
     }
   }
-}
+}
