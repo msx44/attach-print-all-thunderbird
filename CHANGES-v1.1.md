@@ -1,5 +1,15 @@
 # Attach_Print_All v1.1 変更点
 
+## v1.1.2 (2026-12-07、実行時文言の i18n 化)
+- ATNレビュー (per4mance さん、★5) で「完了画面の日本語が英語環境でもそのまま出る」と
+  指摘を受けたため、実行時に表示される文言をすべて `_locales` (en/ja) 経由に変更。
+  対象: 通知 (background.js)、完了画面 (result.html / result.js)、
+  結合できなかった理由文 (decrypt-pdf.js の12件 + background.js 側2件)、一覧の区切り文字。
+- decrypt-pdf.js はブラウザAPI非依存の純モジュールを維持するため、理由は完成文でなく
+  reasonKey / reasonParams で返し、ローカライズは background.js 側で行う。
+- 日本語環境での表示文言は v1.1.1 から変更なし (テストで原文一致を確認済み)。
+- 同梱ライブラリ (jszip / pdf-lib) は v1.1.1 から無変更 (バイト一致を維持)。
+
 ## v1.1.1 (2026-11-16、ATN再提出のためのパッケージ修正のみ・機能変更なし)
 - v1.1.0 が ATN 審査で差し戻されたため、指摘事項への対応のみを行った再提出版。
 - `jszip.min.js` を、宣言ソース (cdn.jsdelivr.net の npm 配布物、jszip@3.10.1) と

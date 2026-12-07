@@ -10,5 +10,177 @@
   },
   "contextMenuTitle": {
     "message": "全添付印刷"
+  },
+  "notifyStarting": {
+    "message": "処理を開始します..."
+  },
+  "notifyParsing": {
+    "message": "$COUNT$件の添付ファイルを解析中...",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "errPdfLibMissing": {
+    "message": "エラー: pdf-lib.min.js が読み込まれていません。"
+  },
+  "errNoMessageFound": {
+    "message": "対象のメールが見つかりませんでした。"
+  },
+  "errNoAttachments": {
+    "message": "添付ファイルが見つかりませんでした。"
+  },
+  "errGeneric": {
+    "message": "エラーが発生しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "noMergeableFiles": {
+    "message": "対象となるPDF・画像・ZIPファイルがありませんでした。"
+  },
+  "mergeFailedWithSkipped": {
+    "message": "結合できませんでした ($COUNT$件): $NAMES$ — $REASON$。元のファイルを直接開いて印刷してください。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "names": {
+        "content": "$2"
+      },
+      "reason": {
+        "content": "$3"
+      }
+    }
+  },
+  "mergeSucceededWithSkipped": {
+    "message": "結合できないファイルが $COUNT$ 件ありました: $NAMES$ — $REASON$。元のファイルを直接開いて印刷してください。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "names": {
+        "content": "$2"
+      },
+      "reason": {
+        "content": "$3"
+      }
+    }
+  },
+  "listSeparator": {
+    "message": "、"
+  },
+  "reasonCannotMergeEncrypted": {
+    "message": "暗号化されているため結合できません"
+  },
+  "reasonNotReadableAsPdf": {
+    "message": "PDFとして読み込めませんでした"
+  },
+  "reasonEncIdUnreadable": {
+    "message": "暗号辞書の /ID が読めませんでした"
+  },
+  "reasonEncObjectNotFound": {
+    "message": "暗号辞書のオブジェクトが見つかりませんでした"
+  },
+  "reasonUnsupportedFilter": {
+    "message": "標準以外の暗号方式です ($FILTER$)",
+    "placeholders": {
+      "filter": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonUnsupportedVersion": {
+    "message": "未対応の暗号バージョンです (V=$VERSION$)",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonUnsupportedRevision": {
+    "message": "未対応の暗号リビジョンです (R=$REVISION$)",
+    "placeholders": {
+      "revision": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonUnsupportedKeyLength": {
+    "message": "未対応の鍵長です ($BITS$bit)",
+    "placeholders": {
+      "bits": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonEncEntriesMissing": {
+    "message": "暗号辞書の項目が不足しています"
+  },
+  "reasonPasswordProtected": {
+    "message": "パスワード付きのPDFです"
+  },
+  "reasonPdfObjectsUnreadable": {
+    "message": "PDFオブジェクトが読めませんでした"
+  },
+  "reasonStreamLengthUnreadable": {
+    "message": "ストリーム長が読めませんでした (obj $OBJ$)",
+    "placeholders": {
+      "obj": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonStreamBoundaryMismatch": {
+    "message": "ストリームの区切りが合いませんでした (obj $OBJ$)",
+    "placeholders": {
+      "obj": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonDecryptionError": {
+    "message": "復号中にエラーが発生しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "resultHeading": {
+    "message": "📄 PDFの結合が完了しました"
+  },
+  "resultSavedDefault": {
+    "message": "ファイルを保存しました。"
+  },
+  "resultSaved": {
+    "message": "保存完了: $FILENAME$",
+    "placeholders": {
+      "filename": {
+        "content": "$1"
+      }
+    }
+  },
+  "resultOpenButton": {
+    "message": "PDFを開く"
+  },
+  "resultSkippedNotice": {
+    "message": "結合できなかったファイルがあります: $SKIPPED$。元のファイルを直接開いて印刷してください。",
+    "placeholders": {
+      "skipped": {
+        "content": "$1"
+      }
+    }
+  },
+  "resultOpenFailed": {
+    "message": "ファイルを開けませんでした: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   }
 }

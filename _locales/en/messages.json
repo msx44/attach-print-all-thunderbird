@@ -10,5 +10,177 @@
   },
   "contextMenuTitle": {
     "message": "Print All Attachments"
+  },
+  "notifyStarting": {
+    "message": "Processing..."
+  },
+  "notifyParsing": {
+    "message": "Parsing $COUNT$ attachments...",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "errPdfLibMissing": {
+    "message": "Error: pdf-lib.min.js is not loaded."
+  },
+  "errNoMessageFound": {
+    "message": "The target message could not be found."
+  },
+  "errNoAttachments": {
+    "message": "No attachments were found."
+  },
+  "errGeneric": {
+    "message": "An error occurred: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "noMergeableFiles": {
+    "message": "No PDF, image, or ZIP files were found to merge."
+  },
+  "mergeFailedWithSkipped": {
+    "message": "Could not merge $COUNT$ file(s): $NAMES$ — $REASON$. Please open and print the original files directly.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "names": {
+        "content": "$2"
+      },
+      "reason": {
+        "content": "$3"
+      }
+    }
+  },
+  "mergeSucceededWithSkipped": {
+    "message": "$COUNT$ file(s) could not be merged: $NAMES$ — $REASON$. Please open and print the original files directly.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "names": {
+        "content": "$2"
+      },
+      "reason": {
+        "content": "$3"
+      }
+    }
+  },
+  "listSeparator": {
+    "message": ", "
+  },
+  "reasonCannotMergeEncrypted": {
+    "message": "Encrypted and cannot be merged"
+  },
+  "reasonNotReadableAsPdf": {
+    "message": "Could not be read as a PDF"
+  },
+  "reasonEncIdUnreadable": {
+    "message": "Could not read the /ID in the encryption dictionary"
+  },
+  "reasonEncObjectNotFound": {
+    "message": "The encryption dictionary object was not found"
+  },
+  "reasonUnsupportedFilter": {
+    "message": "Unsupported encryption type ($FILTER$)",
+    "placeholders": {
+      "filter": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonUnsupportedVersion": {
+    "message": "Unsupported encryption version (V=$VERSION$)",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonUnsupportedRevision": {
+    "message": "Unsupported encryption revision (R=$REVISION$)",
+    "placeholders": {
+      "revision": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonUnsupportedKeyLength": {
+    "message": "Unsupported key length ($BITS$ bit)",
+    "placeholders": {
+      "bits": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonEncEntriesMissing": {
+    "message": "Encryption dictionary entries are missing"
+  },
+  "reasonPasswordProtected": {
+    "message": "Password-protected PDF"
+  },
+  "reasonPdfObjectsUnreadable": {
+    "message": "Could not read the PDF objects"
+  },
+  "reasonStreamLengthUnreadable": {
+    "message": "Could not read the stream length (obj $OBJ$)",
+    "placeholders": {
+      "obj": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonStreamBoundaryMismatch": {
+    "message": "Stream boundary mismatch (obj $OBJ$)",
+    "placeholders": {
+      "obj": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonDecryptionError": {
+    "message": "Error during decryption: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "resultHeading": {
+    "message": "📄 PDF merge complete"
+  },
+  "resultSavedDefault": {
+    "message": "The file has been saved."
+  },
+  "resultSaved": {
+    "message": "Saved: $FILENAME$",
+    "placeholders": {
+      "filename": {
+        "content": "$1"
+      }
+    }
+  },
+  "resultOpenButton": {
+    "message": "Open PDF"
+  },
+  "resultSkippedNotice": {
+    "message": "Some files could not be merged: $SKIPPED$. Please open and print the original files directly.",
+    "placeholders": {
+      "skipped": {
+        "content": "$1"
+      }
+    }
+  },
+  "resultOpenFailed": {
+    "message": "Could not open the file: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   }
 }

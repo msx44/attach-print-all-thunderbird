@@ -13,6 +13,10 @@
  * ユーザーへ通知すること。無言で白紙を印刷しないための安全装置である。
  * ブラウザAPIは使わない (MD5・RC4とも純JS実装) ので、background page
  * でも Node でもそのまま動く。
+ *
+ * 【v1.1.2】理由文は完成文でなく reasonKey / reasonParams で返す。
+ * ローカライズは呼び出し側 (background.js) の責務とし、このモジュールの
+ * 純粋性 (ブラウザAPI非依存) を保つ。
  */
 (function (global) {
   'use strict';
@@ -257,31 +261,31 @@
       if (!encRef) return { status: 'not-encrypted', bytes: input };
       var encNum = parseInt(encRef[1], 10), encGen = parseInt(encRef[2], 10);
       var idMatch = trailerInner.match(/\/ID\s*\[\s*<([0-9A-Fa-f\s]+)>/);
-      if (!idMatch) return { status: 'failed', reason: '暗号辞書の /ID が読めませんでした' };
+      if (!idMatch) return { status: 'failed', reasonKey: 'reasonEncIdUnreadable' };
       var fileId = hexToBytes(idMatch[1]);
 
       // --- /Encrypt 辞書を読む ---
       var encObjRe = new RegExp(encNum + '\\s+' + encGen + '\\s+obj([\\s\\S]*?)endobj');
       var encObj = s.match(encObjRe);
-      if (!encObj) return { status: 'failed', reason: '暗号辞書のオブジェクトが見つかりませんでした' };
+      if (!encObj) return { status: 'failed', reasonKey: 'reasonEncObjectNotFound' };
       var encBody = encObj[1];
       var filterMatch = encBody.match(/\/Filter\s*\/(\S+)/);
       var filter = filterMatch ? filterMatch[1] : '';
-      if (filter !== 'Standard') return { status: 'unsupported', reason: '標準以外の暗号方式です (' + filter + ')' };
+      if (filter !== 'Standard') return { status: 'unsupported', reasonKey: 'reasonUnsupportedFilter', reasonParams: [filter] };
       var vMatch = encBody.match(/\/V\s+(\d+)/);
       var v = vMatch ? parseInt(vMatch[1], 10) : 0;
-      if (v !== 0 && v !== 1) return { status: 'unsupported', reason: '未対応の暗号バージョンです (V=' + v + ')' };
+      if (v !== 0 && v !== 1) return { status: 'unsupported', reasonKey: 'reasonUnsupportedVersion', reasonParams: [String(v)] };
       if (v === 0) return { status: 'not-encrypted', bytes: input };
       var rMatch = encBody.match(/\/R\s+(\d+)/);
       var r = rMatch ? parseInt(rMatch[1], 10) : 2;
-      if (r !== 2) return { status: 'unsupported', reason: '未対応の暗号リビジョンです (R=' + r + ')' };
+      if (r !== 2) return { status: 'unsupported', reasonKey: 'reasonUnsupportedRevision', reasonParams: [String(r)] };
       var lenMatch = encBody.match(/\/Length\s+(\d+)/);
       var keyLenBits = lenMatch ? parseInt(lenMatch[1], 10) : 40;
-      if (keyLenBits !== 40) return { status: 'unsupported', reason: '未対応の鍵長です (' + keyLenBits + 'bit)' };
+      if (keyLenBits !== 40) return { status: 'unsupported', reasonKey: 'reasonUnsupportedKeyLength', reasonParams: [String(keyLenBits)] };
       var oVal = readPdfStringValue(encBody, 'O');
       var uVal = readPdfStringValue(encBody, 'U');
       var pMatch = encBody.match(/\/P\s+(-?\d+)/);
-      if (!oVal || !uVal || !pMatch) return { status: 'failed', reason: '暗号辞書の項目が不足しています' };
+      if (!oVal || !uVal || !pMatch) return { status: 'failed', reasonKey: 'reasonEncEntriesMissing' };
       var pVal = parseInt(pMatch[1], 10);
 
       // --- ファイル鍵 (空パスワード) と /U による検証 ---
@@ -294,7 +298,7 @@
       var fileKey = md5(keyMaterial).slice(0, 5);
       var computedU = rc4(fileKey, PADDING);
       if (!bytesEqual(computedU, uVal)) {
-        return { status: 'unsupported', reason: 'パスワード付きのPDFです' };
+        return { status: 'unsupported', reasonKey: 'reasonPasswordProtected' };
       }
 
       // --- 全オブジェクトを抽出 ---
@@ -303,7 +307,7 @@
       while ((m = objRe.exec(s)) !== null) {
         objects.push({ num: parseInt(m[1], 10), gen: parseInt(m[2], 10), body: m[3] });
       }
-      if (objects.length === 0) return { status: 'failed', reason: 'PDFオブジェクトが読めませんでした' };
+      if (objects.length === 0) return { status: 'failed', reasonKey: 'reasonPdfObjectsUnreadable' };
 
       // /Length 間接参照の解決用 (整数だけのオブジェクト)
       var intObjs = {};
@@ -330,13 +334,13 @@
             if (lmDirect) length = parseInt(lmDirect[1], 10);
           }
           if (length === null || length === undefined) {
-            return { status: 'failed', reason: 'ストリーム長が読めませんでした (obj ' + obj.num + ')' };
+            return { status: 'failed', reasonKey: 'reasonStreamLengthUnreadable', reasonParams: [String(obj.num)] };
           }
           var streamData = rest.slice(0, length);
           var tail = rest.slice(length);
           // 検証: ストリーム直後に endstream があること (復号前に長さが合っているか確認)
           if (tail.replace(/^\s+/, '').indexOf('endstream') !== 0) {
-            return { status: 'failed', reason: 'ストリームの区切りが合いませんでした (obj ' + obj.num + ')' };
+            return { status: 'failed', reasonKey: 'reasonStreamBoundaryMismatch', reasonParams: [String(obj.num)] };
           }
           var decStream = rc4(objKey, binStrToBytes(streamData));
           var newHead = decryptStringsInRegion(head, objKey);
@@ -372,7 +376,7 @@
       out += 'trailer\n<<' + newTrailer + '>>\nstartxref\n' + xrefPos + '\n%%EOF\n';
       return { status: 'decrypted', bytes: binStrToBytes(out) };
     } catch (e) {
-      return { status: 'failed', reason: '復号中にエラーが発生しました: ' + (e && e.message ? e.message : e) };
+      return { status: 'failed', reasonKey: 'reasonDecryptionError', reasonParams: [String(e && e.message ? e.message : e)] };
     }
   }
 

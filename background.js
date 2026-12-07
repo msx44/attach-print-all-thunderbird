@@ -8,6 +8,13 @@ console.log("[DEBUG] background.js loaded successfully.");
 // あわせて、添付がないメールではツールバーボタンを無効化する
 // (updateButtonState、詳細は下記)。
 
+// 【v1.1.2】実行時文言の i18n 化 (ATNレビューでの指摘対応)。
+// 通知・完了画面・スキップ理由は _locales のキー経由で表示する。
+// decrypt-pdf.js はブラウザAPI非依存の純モジュールのため、理由は
+// reasonKey/reasonParams で受け取り、ここでローカライズする。理由文は
+// 通知と完了画面 (URLパラメータ) の両方に流れるので、生成側で訳す。
+const t = (key, subs) => messenger.i18n.getMessage(key, subs);
+
 // ポップアップ通知を表示する関数
 function notify(message) {
   try {
@@ -33,13 +40,13 @@ try {
 
 // クリックイベントの登録
 messenger.messageDisplayAction.onClicked.addListener(async (tab) => {
-  notify("処理を開始します...");
+  notify(t("notifyStarting"));
   await processAndDownloadPdf(tab, null);
 });
 
 messenger.menus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === "print-all-attachments-menu") {
-    notify("処理を開始します...");
+    notify(t("notifyStarting"));
     await processAndDownloadPdf(tab, info);
   }
 });
@@ -173,8 +180,8 @@ async function appendBufferToPdf(arrayBuffer, fileName, mergedPdf) {
       if (dec.status === "decrypted" || dec.status === "not-encrypted") {
         pdfBytes = dec.bytes;
       } else if (dec.status === "unsupported" || dec.status === "failed") {
-        console.warn("[DEBUG] 暗号化PDFのためスキップ:", fileName, dec.reason);
-        return { skipped: true, reason: dec.reason || "暗号化されているため結合できません" };
+        console.warn("[DEBUG] 暗号化PDFのためスキップ:", fileName, dec.reasonKey);
+        return { skipped: true, reason: dec.reasonKey ? t(dec.reasonKey, dec.reasonParams) : t("reasonCannotMergeEncrypted") };
       }
     }
     try {
@@ -184,7 +191,7 @@ async function appendBufferToPdf(arrayBuffer, fileName, mergedPdf) {
       return { skipped: false };
     } catch (pdfError) {
       console.warn("[DEBUG] PDFの読み込みに失敗したためスキップ:", fileName);
-      return { skipped: true, reason: "PDFとして読み込めませんでした" };
+      return { skipped: true, reason: t("reasonNotReadableAsPdf") };
     }
   } else if (lowerName.endsWith(".png")) {
     try {
@@ -227,23 +234,23 @@ async function appendBufferToPdf(arrayBuffer, fileName, mergedPdf) {
 async function processAndDownloadPdf(tab, info) {
   try {
     if (typeof PDFLib === "undefined") {
-      notify("エラー: pdf-lib.min.js が読み込まれていません。");
+      notify(t("errPdfLibMissing"));
       return;
     }
 
     const message = await getTargetMessage(tab, info);
     if (!message || !message.id) {
-      notify("対象のメールが見つかりませんでした。");
+      notify(t("errNoMessageFound"));
       return;
     }
 
     const attachments = await messenger.messages.listAttachments(message.id);
     if (!attachments || attachments.length === 0) {
-      notify("添付ファイルが見つかりませんでした。");
+      notify(t("errNoAttachments"));
       return;
     }
 
-    notify(`${attachments.length}件の添付ファイルを解析中...`);
+    notify(t("notifyParsing", [String(attachments.length)]));
     const mergedPdf = await PDFLib.PDFDocument.create();
     // 【v1.1】結合から外したファイル (暗号化PDFなど) を集める
     const skippedFiles = [];
@@ -260,10 +267,10 @@ async function processAndDownloadPdf(tab, info) {
 
     if (mergedPdf.getPageCount() === 0) {
       if (skippedFiles.length > 0) {
-        const names = skippedFiles.map((f) => f.name).join("、");
-        notify(`結合できませんでした (${skippedFiles.length}件): ${names} — ${skippedFiles[0].reason}。元のファイルを直接開いて印刷してください。`);
+        const names = skippedFiles.map((f) => f.name).join(t("listSeparator"));
+        notify(t("mergeFailedWithSkipped", [String(skippedFiles.length), names, skippedFiles[0].reason]));
       } else {
-        notify("対象となるPDF・画像・ZIPファイルがありませんでした。");
+        notify(t("noMergeableFiles"));
       }
       return;
     }
@@ -290,14 +297,14 @@ async function processAndDownloadPdf(tab, info) {
     });
 
     if (skippedFiles.length > 0) {
-      const names = skippedFiles.map((f) => f.name).join("、");
-      notify(`結合できないファイルが ${skippedFiles.length} 件ありました: ${names} — ${skippedFiles[0].reason}。元のファイルを直接開いて印刷してください。`);
+      const names = skippedFiles.map((f) => f.name).join(t("listSeparator"));
+      notify(t("mergeSucceededWithSkipped", [String(skippedFiles.length), names, skippedFiles[0].reason]));
     }
 
     setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
 
   } catch (error) {
     console.error("[DEBUG] Error:", error);
-    notify("エラーが発生しました: " + error.message);
+    notify(t("errGeneric", [error.message]));
   }
-}
+}
