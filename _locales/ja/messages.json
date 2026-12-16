@@ -190,5 +190,13 @@
         "content": "$1"
       }
     }
+  },
+  "notifyResultInMainWindow": {
+    "message": "PDFを保存しました: $FILENAME$。完了画面はメインウィンドウに開きました。",
+    "placeholders": {
+      "filename": {
+        "content": "$1"
+      }
+    }
   }
 }

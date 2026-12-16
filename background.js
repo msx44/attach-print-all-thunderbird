@@ -31,6 +31,10 @@ console.log("[DEBUG] background.js loaded successfully.");
 //   判定で外れ、mailTabs フォールバックも効かず「対象のメールが見つかり
 //   ませんでした」になっていた。正規化 + getDisplayedMessage +
 //   info.selectedMessages で拾う (詳細は getTargetMessage のコメント)。
+// 修正4: 別ウィンドウ (メッセージ表示ウィンドウ) での完了画面の開き方。
+//   公式ドキュメント上 tabs.create は通常ウィンドウでしか使えず、表示
+//   ウィンドウでは同ウィンドウに開けない。その場合はメインウィンドウに
+//   開いたうえで、その旨を通知する (無言で終わらせない)。
 const t = (key, subs) => messenger.i18n.getMessage(key, subs);
 
 // ポップアップ通知を表示する関数
@@ -337,13 +341,23 @@ async function processAndDownloadPdf(tab, info) {
       : "";
 
     // 【v1.2.0】完了画面はメールと同じウィンドウに開く (windowId 指定)。
-    // 指定なしだと背景側のウィンドウ (メイン) に開き、別ウィンドウで
-    // メールを開いていると「PDFを開く」ボタンに気づけない。
-    // 同じウィンドウに開けない場合は指定なしで開き直し、それも開けない
-    // 場合は保存済みファイル名を通知する (無言で終わらせない)。
+    // 指定なしだと背景側のウィンドウ (メイン) に開き、別タブでメールを
+    // 開いていると「PDFを開く」ボタンに気づけない。
+    // ただし tabs.create は通常ウィンドウでしか使えない (公式ドキュメント)。
+    // メッセージ表示ウィンドウ (別ウィンドウ) では同ウィンドウに開けない
+    // ため、その場合はメインウィンドウに開き、その旨を通知する。
+    // どちらにも開けない場合は保存済みファイル名を通知する。
     const resultUrl = `result.html?downloadId=${downloadId}&filename=${encodeURIComponent(outputFilename)}${skippedParam}`;
     let resultOpened = false;
-    if (tab && tab.windowId !== undefined) {
+    let winType = null;
+    if (tab && tab.windowId !== undefined && messenger.windows && messenger.windows.get) {
+      try {
+        const win = await messenger.windows.get(tab.windowId);
+        winType = win && win.type;
+      } catch (e) {}
+    }
+    // 通常ウィンドウ (または種別不明) のときだけ同ウィンドウを試す
+    if (tab && tab.windowId !== undefined && (!winType || winType === "normal")) {
       try {
         await messenger.tabs.create({ url: resultUrl, active: true, windowId: tab.windowId });
         resultOpened = true;
@@ -353,6 +367,8 @@ async function processAndDownloadPdf(tab, info) {
       try {
         await messenger.tabs.create({ url: resultUrl, active: true });
         resultOpened = true;
+        // メインウィンドウ側に開いた場合は、見ていない可能性があるので知らせる
+        notify(t("notifyResultInMainWindow", [outputFilename]));
       } catch (e) {}
     }
     if (!resultOpened) {

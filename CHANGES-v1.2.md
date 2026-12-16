@@ -13,6 +13,11 @@
   `windowId` を指定して同じウィンドウに開く。同じウィンドウに開けない場合は
   指定なしで開き直し、それも開けない場合は保存済みのファイル名を通知する
   (無言で終わらせない。通知文は i18n キー `notifySavedOpenFromDownloads`)。
+- `background.js`: メッセージ表示ウィンドウ (別ウィンドウ) 対応。公式
+  ドキュメント上 `tabs.create` は通常ウィンドウでしか使えないため、表示
+  ウィンドウでは同ウィンドウに開けない。その場合はメインウィンドウに開き、
+  その旨を通知する (i18n キー `notifyResultInMainWindow`)。ウィンドウ種別は
+  `windows.get` で判定し、取れない場合は同ウィンドウを試す。
 - `background.js`: タブを切り替えたとき (`tabs.onActivated`) にもボタンの
   有効/無効を同期し直す。個別に開いたタブに戻ってきた時点で、正しい状態に
   戻る。新しい権限の追加はない。
@@ -23,7 +28,7 @@
   戻り値を正規化し、単数形 `getDisplayedMessage` と `onClicked` の
   `info.selectedMessages` も使うようにした。
 - `_locales/{en,ja}/messages.json`: `notifySavedOpenFromDownloads` を追加
-  (計35キー)。
+  (計36キー)。
 - `manifest.json`: バージョン 1.2.0。
 
 ## 移植の経緯 (v1.1.2 への移植)
@@ -38,11 +43,12 @@
 ## 検証 (2026-12-16、あずさ。Node ハーネスで background.js を実実行)
 - `tests-azusa/test-button-120.js`: 21/21 合格 (起動時同期・表示切替・
   onActivated 再同期・複数表示・正規化・fail-open)。
-- `tests-azusa/test-i18n-120.js`: 110/110 合格 (全キーの en/ja 存在と
+- `tests-azusa/test-i18n-120.js`: 115/115 合格 (全キーの en/ja 存在と
   プレースホルダ一致、日本語文言は v1.1.1 原文と一致、新規キー含む)。
-- `tests-azusa/test-v120-single-message.js`: 21/21 合格 (同ウィンドウで
-  完了画面、windowId 失敗時の再試行、両方失敗時のファイル名通知、
-  windowId なしタブ、右クリックメニュー経由)。
+- `tests-azusa/test-v120-single-message.js`: 32/32 合格 (同ウィンドウで
+  完了画面、windowId 失敗時の再試行とメインウィンドウ通知、両方失敗時の
+  ファイル名通知、windowId なしタブ、右クリックメニュー経由、
+  メッセージ表示ウィンドウ、ウィンドウ種別取得失敗時)。
 - `tests-azusa/test-v120-target-message.js`: 12/12 合格 (配列/MessageList
   両形式、例外時の単数形フォールバック、mailTabs フォールバック、
   info.selectedMessages、負ケース)。修正前は MessageList 形式などで

@@ -190,5 +190,13 @@
         "content": "$1"
       }
     }
+  },
+  "notifyResultInMainWindow": {
+    "message": "Saved the PDF: $FILENAME$. The completion page was opened in the main Thunderbird window.",
+    "placeholders": {
+      "filename": {
+        "content": "$1"
+      }
+    }
   }
 }
