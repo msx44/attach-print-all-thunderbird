@@ -26,6 +26,11 @@ console.log("[DEBUG] background.js loaded successfully.");
 // 修正2: tabs.onActivated でもボタン状態を同期し直す。onMessagesDisplayed
 //   だけでは、個別タブを開いた直後などに状態がずれたまま残る場合がある。
 //   前提: updateButtonState は表示中メッセージ省略時に自前で取得する。
+// 修正3: getTargetMessage の取りこぼし修正 (2026-12-16 実機テストで判明)。
+//   別タブでは getDisplayedMessages が MessageList 形式を返し得て .length
+//   判定で外れ、mailTabs フォールバックも効かず「対象のメールが見つかり
+//   ませんでした」になっていた。正規化 + getDisplayedMessage +
+//   info.selectedMessages で拾う (詳細は getTargetMessage のコメント)。
 const t = (key, subs) => messenger.i18n.getMessage(key, subs);
 
 // ポップアップ通知を表示する関数
@@ -52,9 +57,9 @@ try {
 } catch (e) {}
 
 // クリックイベントの登録
-messenger.messageDisplayAction.onClicked.addListener(async (tab) => {
+messenger.messageDisplayAction.onClicked.addListener(async (tab, info) => {
   notify(t("notifyStarting"));
-  await processAndDownloadPdf(tab, null);
+  await processAndDownloadPdf(tab, info || null);
 });
 
 messenger.menus.onClicked.addListener(async (info, tab) => {
@@ -156,21 +161,34 @@ try {
 })();
 
 // 対象メッセージの取得
+// 【v1.2.0】対象メールの取得を頑丈にする (実機テストで判明した取りこぼし対策)。
+// getDisplayedMessages の戻り値は環境により配列 / MessageList ({messages:[...]})
+// の両形式があり得るため、必ず normalizeDisplayedMessages でそろえる。
+// 別タブで開いたメールでは mailTabs.getSelectedMessages() が救済にならない
+// (メールタブの選択が無い) ので、単数形 getDisplayedMessage も試す。
+// onClicked の info.selectedMessages があれば最優先で使う。
 async function getTargetMessage(tab, info) {
-  if (info && info.selectedMessages && info.selectedMessages.messages && info.selectedMessages.messages.length > 0) {
-    return info.selectedMessages.messages[0];
-  }
+  const fromInfo = normalizeDisplayedMessages(info && info.selectedMessages);
+  if (fromInfo.length > 0) return fromInfo[0];
   if (tab && tab.id !== undefined) {
     try {
-      const messages = await messenger.messageDisplay.getDisplayedMessages(tab.id);
-      if (messages && messages.length > 0) return messages[0];
+      const displayed = normalizeDisplayedMessages(
+        await messenger.messageDisplay.getDisplayedMessages(tab.id)
+      );
+      if (displayed.length > 0) return displayed[0];
+    } catch (e) {}
+    try {
+      if (messenger.messageDisplay.getDisplayedMessage) {
+        const single = await messenger.messageDisplay.getDisplayedMessage(tab.id);
+        if (single && single.id !== undefined) return single;
+      }
     } catch (e) {}
   }
   try {
-    const selectedMessages = await messenger.mailTabs.getSelectedMessages();
-    if (selectedMessages && selectedMessages.messages && selectedMessages.messages.length > 0) {
-      return selectedMessages.messages[0];
-    }
+    const selected = normalizeDisplayedMessages(
+      await messenger.mailTabs.getSelectedMessages()
+    );
+    if (selected.length > 0) return selected[0];
   } catch (e) {}
   return null;
 }

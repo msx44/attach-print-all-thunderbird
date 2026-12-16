@@ -16,6 +16,12 @@
 - `background.js`: タブを切り替えたとき (`tabs.onActivated`) にもボタンの
   有効/無効を同期し直す。個別に開いたタブに戻ってきた時点で、正しい状態に
   戻る。新しい権限の追加はない。
+- `background.js`: 対象メールの取得 (`getTargetMessage`) を頑丈にした
+  (2026-12-16 実機テストで判明)。別タブでは `getDisplayedMessages` が
+  MessageList 形式を返し得て `.length` 判定で取りこぼし、mailTabs
+  フォールバックも効かず「対象のメールが見つかりませんでした」になっていた。
+  戻り値を正規化し、単数形 `getDisplayedMessage` と `onClicked` の
+  `info.selectedMessages` も使うようにした。
 - `_locales/{en,ja}/messages.json`: `notifySavedOpenFromDownloads` を追加
   (計35キー)。
 - `manifest.json`: バージョン 1.2.0。
@@ -37,4 +43,8 @@
 - `tests-azusa/test-v120-single-message.js`: 21/21 合格 (同ウィンドウで
   完了画面、windowId 失敗時の再試行、両方失敗時のファイル名通知、
   windowId なしタブ、右クリックメニュー経由)。
+- `tests-azusa/test-v120-target-message.js`: 12/12 合格 (配列/MessageList
+  両形式、例外時の単数形フォールバック、mailTabs フォールバック、
+  info.selectedMessages、負ケース)。修正前は MessageList 形式などで
+  6件失敗し、実機の症状を再現した。
 - webext-linter: 結果は提出パケット (ATN-SUBMISSION-v1.2.0.md) に記録。
