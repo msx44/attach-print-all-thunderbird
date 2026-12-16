@@ -182,5 +182,13 @@
         "content": "$1"
       }
     }
+  },
+  "notifySavedOpenFromDownloads": {
+    "message": "Saved the PDF: $FILENAME$. Please open it from your downloads folder to print it.",
+    "placeholders": {
+      "filename": {
+        "content": "$1"
+      }
+    }
   }
 }

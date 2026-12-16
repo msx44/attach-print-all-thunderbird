@@ -13,6 +13,19 @@ console.log("[DEBUG] background.js loaded successfully.");
 // decrypt-pdf.js はブラウザAPI非依存の純モジュールのため、理由は
 // reasonKey/reasonParams で受け取り、ここでローカライズする。理由文は
 // 通知と完了画面 (URLパラメータ) の両方に流れるので、生成側で訳す。
+
+// 【v1.2.0】個別に開いたメール (別タブ・別ウィンドウ) での不具合修正。
+// K子ちゃんが v1.1 系統で作った v1.2 の修正2点を、v1.1.2 (i18n化済み) へ
+// 移植した。K子版 zip をそのまま採用しなかった理由: v1.1 系統のため
+// i18n 化が巻き戻り (ロケール4キー・日本語ハードコード復活)、ライブラリが
+// 宣言ソースとバイト不一致の旧配布物に戻り、icon48 と VENDOR.md の
+// 機械可読形式も失われて、v1.1.0 却下理由が再発するため。
+// 修正1: 完了画面はメールのタブの windowId を指定して同じウィンドウに開く。
+//   捨てた選択肢: windows.create で新規ウィンドウ — 完了画面は一過性の
+//   案内であり、ウィンドウを増やすと「PDFを開く」ボタンへの導線が散る。
+// 修正2: tabs.onActivated でもボタン状態を同期し直す。onMessagesDisplayed
+//   だけでは、個別タブを開いた直後などに状態がずれたまま残る場合がある。
+//   前提: updateButtonState は表示中メッセージ省略時に自前で取得する。
 const t = (key, subs) => messenger.i18n.getMessage(key, subs);
 
 // ポップアップ通知を表示する関数
@@ -116,6 +129,20 @@ try {
       await updateButtonState(tab, displayedMessages);
     }
   );
+} catch (e) {}
+
+// 【v1.2.0】タブを切り替えたときにもボタン状態を同期し直す。
+// メールを個別のタブで開いた直後など、表示イベントと状態がずれた場合に、
+// そのタブに戻ってきた時点で正しい有効/無効に戻す。新規権限は不要
+// (tabs.onActivated は権限なしで使える)。
+try {
+  if (messenger.tabs && messenger.tabs.onActivated) {
+    messenger.tabs.onActivated.addListener(async (activeInfo) => {
+      if (activeInfo && activeInfo.tabId !== undefined) {
+        await updateButtonState(activeInfo.tabId);
+      }
+    });
+  }
 } catch (e) {}
 
 // 起動時に、既に表示中のメールの分もタブごとに同期する
@@ -291,10 +318,28 @@ async function processAndDownloadPdf(tab, info) {
       ? `&skipped=${encodeURIComponent(skippedFiles.map((f) => `${f.name} (${f.reason})`).join(" / "))}`
       : "";
 
-    await messenger.tabs.create({
-      url: `result.html?downloadId=${downloadId}&filename=${encodeURIComponent(outputFilename)}${skippedParam}`,
-      active: true
-    });
+    // 【v1.2.0】完了画面はメールと同じウィンドウに開く (windowId 指定)。
+    // 指定なしだと背景側のウィンドウ (メイン) に開き、別ウィンドウで
+    // メールを開いていると「PDFを開く」ボタンに気づけない。
+    // 同じウィンドウに開けない場合は指定なしで開き直し、それも開けない
+    // 場合は保存済みファイル名を通知する (無言で終わらせない)。
+    const resultUrl = `result.html?downloadId=${downloadId}&filename=${encodeURIComponent(outputFilename)}${skippedParam}`;
+    let resultOpened = false;
+    if (tab && tab.windowId !== undefined) {
+      try {
+        await messenger.tabs.create({ url: resultUrl, active: true, windowId: tab.windowId });
+        resultOpened = true;
+      } catch (e) {}
+    }
+    if (!resultOpened) {
+      try {
+        await messenger.tabs.create({ url: resultUrl, active: true });
+        resultOpened = true;
+      } catch (e) {}
+    }
+    if (!resultOpened) {
+      notify(t("notifySavedOpenFromDownloads", [outputFilename]));
+    }
 
     if (skippedFiles.length > 0) {
       const names = skippedFiles.map((f) => f.name).join(t("listSeparator"));

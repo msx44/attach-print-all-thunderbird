@@ -182,5 +182,13 @@
         "content": "$1"
       }
     }
+  },
+  "notifySavedOpenFromDownloads": {
+    "message": "PDFを保存しました: $FILENAME$。ダウンロードフォルダから開いて印刷してください。",
+    "placeholders": {
+      "filename": {
+        "content": "$1"
+      }
+    }
   }
 }
